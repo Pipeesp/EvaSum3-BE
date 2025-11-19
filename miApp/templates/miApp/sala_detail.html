@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle: {{ sala.nombre }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #f7f9fb; font-family: 'Inter', sans-serif; }
+        .detail-card {
+            max-width: 600px;
+            margin: 0 auto;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+    <div class="detail-card bg-white p-8 border-t-8 {% if sala.esta_disponible %}border-green-500{% else %}border-red-500{% endif %}">
+        <a href="{% url 'sala_list' %}" class="text-indigo-600 hover:text-indigo-800 flex items-center mb-6">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            Volver a la Lista de Salas
+        </a>
+        <h1 class="text-3xl font-extrabold text-gray-900 mb-4">{{ sala.nombre }}</h1>
+        <p class="text-xl text-gray-600 mb-6">Capacidad Máxima: 
+            <span class="font-bold">{{ sala.capacidad_maxima }} personas</span>
+        </p>
+        <div class="p-4 rounded-lg {% if sala.esta_disponible %}bg-green-100 text-green-800 border-green-500{% else %}bg-red-100 text-red-800 border-red-500{% endif %} border-l-4">
+            <p class="text-lg font-bold mb-2">Estado: 
+                {% if sala.esta_disponible %}
+                    <span>¡DISPONIBLE AHORA!</span>
+                {% else %}
+                    <span>Sala ocupada</span>
+                {% endif %}
+            </p>
+            {% if reserva_activa %}
+                <div class="mt-4 pt-3 border-t border-red-300">
+                    <p class="font-semibold text-red-800 mb-1">Detalle de la Reserva Activa:</p>
+                    <p class="text-sm">
+                        Hora de Inicio: 
+                        <span class="font-mono text-base">{{ reserva_activa.fecha_inicio|date:"H:i" }}</span>
+                    </p>
+                    <p class="text-sm">
+                        Hora de Término: 
+                        <span class="font-mono text-base">{{ reserva_activa.fecha_fin|date:"H:i" }}</span>
+                    </p>
+                    <p class="text-xs mt-2 text-gray-500">Recuerda: Las reservas duran 2 horas máximo.</p>
+                </div>
+            {% elif sala.esta_disponible and sala.habilitada %}
+                <a href="{% url 'sala_list' %}" class="mt-4 inline-block bg-indigo-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150">
+                    Reservar ahora
+                </a>
+            {% elif not sala.habilitada %}
+                <p class="text-sm text-gray-600 mt-2">Sala deshabilitada por el administrador.</p>
+            {% endif %}
+        </div> 
+    </div>
+</body>
+</html>

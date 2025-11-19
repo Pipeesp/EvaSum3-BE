@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reserva de Salas de Estudio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f7f9fb;
+            font-family: 'Inter', sans-serif;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .card {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            border-radius: 0.75rem;
+        }
+        .reserved-card {
+            border-left: 8px solid #ef4444;
+            opacity: 0.9;
+        }
+        .available-card {
+            border-left: 8px solid #10b981;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+    <div class="container mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-indigo-700 mb-2">Reserva de Salas de Biblioteca</h1>
+            <p class="text-lg text-gray-600">Encuentra y reserva tu sala de estudio. ¡La reserva tiene una duración de 2 horas!</p>
+            
+            <div class="mt-4 p-3 bg-indigo-100 border-l-4 border-indigo-500 text-indigo-800 rounded-lg">
+                <p class="font-semibold">Hora Actual: <span id="current-time">{{ now|date:"H:i:s" }}</span></p>
+                <p class="text-sm">Las reservas se hacen al instante. Refresca la página para ver el estado actualizado.</p>
+            </div>
+        </header>
+        {% if messages %}
+            <div class="mb-6">
+                {% for message in messages %}
+                    <div class="p-4 mb-3 rounded-lg {% if message.tags == 'success' %}bg-green-100 text-green-800 border-green-500{% elif message.tags == 'error' %}bg-red-100 text-red-800 border-red-500{% else %}bg-yellow-100 text-yellow-800 border-yellow-500{% endif %} border-l-4 font-medium" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {% for data in salas_data %}
+                {% with sala=data.sala disponible=data.disponible reserva_form=data.reserva_form reserva_activa=data.reserva_activa %}
+                <div class="card bg-white p-6 shadow-lg {% if disponible %}available-card{% else %}reserved-card{% endif %}">
+                    <a href="{% url 'sala_detail' sala.id %}" class="block text-2xl font-bold text-gray-800 mb-2 hover:text-indigo-600 transition">
+                        {{ sala.nombre }}
+                    </a>
+                    <p class="text-gray-500 mb-4">Capacidad: <span class="font-semibold text-lg">{{ sala.capacidad_maxima }} personas</span></p>
+                    <div class="mb-4 p-3 rounded-lg {% if disponible %}bg-green-50 text-green-700{% else %}bg-red-50 text-red-700{% endif %} font-medium">
+                        Estado: 
+                        {% if disponible %}
+                            <span class="font-extrabold">DISPONIBLE</span>
+                        {% else %}
+                            <span class="font-extrabold">OCUPADA</span>
+                        {% endif %}
+                    </div>
+                    {% if not disponible and reserva_activa %}
+                        <div class="text-sm text-red-600 border-t pt-3 mt-3">
+                            <p class="font-bold mb-1">Reservada en rango:</p>
+                            <p class="text-lg font-mono">
+                                {{ reserva_activa.fecha_inicio|date:"H:i" }} — {{ reserva_activa.fecha_fin|date:"H:i" }}
+                            </p>
+                        </div>
+                    {% elif disponible %}
+                        <form method="POST" action="{% url 'reservar_sala' sala.id %}" class="mt-4 space-y-4">
+                            {% csrf_token %} 
+                            <div>
+                                <label for="{{ reserva_form.rut_persona.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+                                    {{ reserva_form.rut_persona.label }}
+                                </label>
+                                {{ reserva_form.rut_persona }} 
+                                {% if reserva_form.rut_persona.errors %}
+                                    <p class="text-red-500 text-xs italic mt-1">{{ reserva_form.rut_persona.errors|striptags }}</p>
+                                {% endif %}
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-indigo-700 transition-none">
+                                Reservar Sala por 2 Horas
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+                {% endwith %}
+            {% endfor %}
+        </div>
+        {% if not salas_data %}
+            <div class="text-center py-10 bg-white rounded-xl shadow-lg mt-10">
+                <p class="text-xl text-gray-500">No hay salas habilitadas para reserva.</p>
+                <p class="text-sm text-gray-400 mt-2">Accede al panel de administración para crear y habilitar salas.</p>
+            </div>
+        {% endif %}
+    </div>
+    <a href="/admin/" class="fixed bottom-4 left-4 z-50 inline-block bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-6 rounded-lg transition-none shadow-xl border border-gray-400">
+        Acceso a Administración
+    </a>
+    <script>
+        function updateTime() {
+            const timeElement = document.getElementById('current-time');
+            if (timeElement) {
+                const now = new Date();
+                const options = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+                timeElement.textContent = now.toLocaleTimeString('es-CL', options);
+            }
+        }
+        setInterval(updateTime, 1000);
+    </script>
+</body>
+</html>
